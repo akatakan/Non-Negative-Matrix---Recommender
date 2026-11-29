@@ -1,61 +1,27 @@
-# NMF Tabanlı Film Öneri Sistemi
+# NMF tabanlı film öneri sistemi
 
-MovieLens 1M veri seti üzerinde Non-Negative Matrix Factorization (NMF) ve içerik tabanlı filtrelemeyi birleştiren hibrit bir film öneri sistemi. Streamlit arayüzü ile kullanıcı bazlı öneri yapılabilir.
+Komut satırı ve yeni öneri modülü MovieLens 1M üzerinde yalnızca gözlenen puanların kare hatasını ve L2 cezasını en aza indiren negatif olmayan matris faktörizasyonu kullanılır. Eğitim, gözlenen kayıtlar üzerinde koordinat inişiyle yapılır.
 
-## Nasıl Çalışır
+Her aday için başlangıç puanı, 20 genel ortalama puanıyla dengelenmiş film ortalamasıdır. Tür tercihleri ve kullanıcının nötr puandan (3) sapmaları içerik skorunu belirler. NMF ve içerik skorları 1–5 aralığındadır. NMF faktörü olan filmlerde işbirlikçi ağırlık n/(n+k) olarak hesaplanır. Burada n, kullanıcının faktörü öğrenilmiş filmlere verdiği puan sayısıdır. k varsayılan olarak 10'dur.
 
-**Collaborative Filtering (NMF):** Kullanıcı-film derecelendirme matrisi W (kullanıcı) ve H (film) latent faktör matrislerine ayrıştırılır. Tahmin edilen puan W·H çarpımıyla elde edilir.
+Yeni kullanıcılar tür seçebilir ve filmleri puanlayabilir. Tercih girilmemişse ilk liste farklı birincil türlerden yüksek skorlu filmlerle başlar. Yeni puanlar öneri fonksiyonuna film kimliği ve puan eşlemesi olarak verilir. Henüz puan almamış filmler içerik skoruyla sıralamaya katılır.
 
-**Content-Based Filtering:** Film türleri (genre) multi-hot encoding ile vektöre dönüştürülür. Kullanıcının izlediği filmlere cosine benzerliğiyle ağırlıklandırılmış puan tahmini yapılır.
+Model modülü `NMF/utils/recommender.py` içinde bulunur. `load_data()` katalog ve puanları, `train(ratings)` eğitilmiş modeli, `recommend(movies, ratings, model, user_id=None, feedback=None, genres=(), n=10, k=10)` sıralanmış filmleri ve CF ağırlığını döndürür. Streamlit entegrasyonu ayrı yürütülmektedir.
 
-**Hibrit Skor:** `α × CF + (1-α) × CB`
-
-α değeri kullanıcının rating sayısına göre dinamik olarak ayarlanır. Az rating'i olan cold-start kullanıcılarda içerik tabanlı ağırlık artar, warm kullanıcılarda CF baskın gelir.
-
-**Eksik Değer Stratejisi:** Sıfır doldurma yerine item mean imputation kullanılır — her filmin eksik değeri o filmin ortalama puanıyla doldurulur.
-
-## Veri Seti
-
-[MovieLens 1M](https://grouplens.org/datasets/movielens/1m/) — 6.040 kullanıcı, ~3.900 film, 1.000.209 derecelendirme.
-
-`NMF/ml-1m/` klasörüne üç dosya gelmesi gerekir: `movies.dat`, `ratings.dat`, `users.dat`.
-
-## Kurulum
+## Çalıştırma
 
 ```bash
-git clone https://github.com/akatakan/Non-Negative-Matrix---Recommender.git
-cd Non-Negative-Matrix---Recommender/NMF
-
+cd NMF
 uv sync
-```
-
-## Kullanım
-
-**Streamlit arayüzü:**
-```bash
 uv run streamlit run app.py
+uv run python main.py --user 67
 ```
 
-**Komut satırı:**
-```bash
-uv run python main.py
-```
+Komut satırında veri setinde bulunmayan bir kullanıcı numarası yeni kullanıcı akışını çalıştırır. İsteğe bağlı olarak örneğin `--genre Comedy` kullanılabilir.
 
-`main.py` içindeki `test_n_component` satırını aktif edersen farklı bileşen sayılarının RMSE'ye etkisini grafik olarak görebilirsin.
+## Veri
 
-## Proje Yapısı
+Depodaki MovieLens 1M verisi ve kullanım koşulları için [veri setinin README dosyasına](NMF/ml-1m/README) bakın.
 
-```
-NMF/
-├── ml-1m/              # MovieLens 1M veri seti
-├── utils/
-│   ├── util.py         # .dat dosyası okuyucu
-│   └── content.py      # Genre matrisi, benzerlik, CB skor, hibrit öneri
-├── main.py             # Komut satırı pipeline
-├── app.py              # Streamlit arayüzü
-└── pyproject.toml
-```
+F. Maxwell Harper ve Joseph A. Konstan (2015). The MovieLens Datasets: History and Context. DOI 10.1145/2827872.
 
-## Atıf
-
-> F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. *ACM Transactions on Interactive Intelligent Systems*, 5(4). DOI: [10.1145/2827872](http://dx.doi.org/10.1145/2827872)
